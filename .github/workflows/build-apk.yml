@@ -30,6 +30,18 @@ jobs:
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 
+      - name: Verify Room schema baseline
+        run: |
+          set -euo pipefail
+          test -n "$(git ls-files -- app/schemas)"
+          ./gradlew :app:kspDebugKotlin --rerun-tasks --no-build-cache --no-daemon
+          if [ -n "$(git status --porcelain -- app/schemas)" ]; then
+            git status --porcelain -- app/schemas
+            git diff HEAD -- app/schemas
+            echo "::error file=app/schemas::Room schema JSON does not match committed baseline; run a local build and commit app/schemas."
+            exit 1
+          fi
+
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
